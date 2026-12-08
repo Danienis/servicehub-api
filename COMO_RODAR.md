@@ -23,10 +23,10 @@ mvn spring-boot:run         # sobe em http://localhost:8080
 ## Opção 2 — Docker Compose (API + PostgreSQL)
 ```bash
 cd servicehub-api
-cp .env.example .env        # Windows: copy .env.example .env
-# edite o .env: DB_PASS, JWT_SECRET (gere com: openssl rand -base64 48) e ADMIN_PASSWORD
-docker compose up -d --build
+docker compose up -d --build   # não precisa de .env: usa padrões de desenvolvimento
 docker compose ps
+# API em http://localhost:8090  (teste: http://localhost:8090/api/v1/info)
+# Opcional: cp .env.example .env e ajuste DB_PASS, JWT_SECRET, ADMIN_PASSWORD, API_PORT...
 docker compose logs -f api
 docker compose down         # para tudo (adicione -v para apagar também o banco)
 ```
@@ -42,16 +42,21 @@ mvn spring-boot:run -Dspring-boot.run.profiles=postgres
 
 ## Testando a API
 ```bash
-curl -X POST localhost:8080/api/auth/register -H 'Content-Type: application/json' \
+# Docker: porta 8090 | mvn spring-boot:run: porta 8080
+curl localhost:8090/api/v1/info
+curl -X POST localhost:8090/api/v1/auth/register -H 'Content-Type: application/json' \
   -d '{"fullName":"João Prestador","email":"joao@hub.com","password":"Senha123","role":"PROVIDER"}'
-curl -X POST localhost:8080/api/auth/login -H 'Content-Type: application/json' \
+curl -X POST localhost:8090/api/v1/auth/login -H 'Content-Type: application/json' \
   -d '{"email":"joao@hub.com","password":"Senha123"}'      # copie o accessToken
-curl localhost:8080/api/v1/services -H "Authorization: Bearer <accessToken>"
+curl localhost:8090/api/v1/services -H "Authorization: Bearer <accessToken>"
 ```
+Rotas usadas pela bancada: `/api/v1/auth/**`, `/api/v1/services`, `/api/v1/service-requests` (alias antigo `/api/v1/orders`),
+`/api/v1/service-requests/{id}/reviews` e `GET /api/v1/services/{id}/reviews` (pública). Erros saem em ProblemDetail
+(`application/problem+json`, `type` = `urn:servicehub:problem:<tipo>`).
 No Swagger, clique em **Authorize** e cole o `accessToken`.
 
 ## Problemas comuns
-- `JWT_SECRET` ausente no perfil postgres: a API não sobe (propositalmente). Defina no `.env`.
-- Porta 8080/5432 ocupada: pare o outro serviço ou altere `ports` no compose.
+- `JWT_SECRET` ausente no perfil postgres fora do compose: a API não sobe (propositalmente). O compose já fornece um padrão de desenvolvimento.
+- Porta 8090/5432 ocupada: pare o outro serviço ou defina `API_PORT` no `.env`.
 - Build falhou: rode `mvn clean verify` e envie o primeiro erro (o código ainda não foi compilado por quem o escreveu).
 - Banco com dados antigos: leia os avisos no topo das migrations V3/V4 (e-mails duplicados, preços ≤ 0).

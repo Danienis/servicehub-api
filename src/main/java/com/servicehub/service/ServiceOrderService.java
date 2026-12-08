@@ -2,6 +2,7 @@ package com.servicehub.service;
 
 import com.servicehub.dto.OrderRequest;
 import com.servicehub.exception.BusinessException;
+import com.servicehub.exception.InvalidTransitionException;
 import com.servicehub.exception.ResourceNotFoundException;
 import com.servicehub.model.OrderStatus;
 import com.servicehub.model.Role;
@@ -110,7 +111,7 @@ public class ServiceOrderService {
         }
 
         if (!order.getStatus().canTransitionTo(newStatus)) {
-            throw new BusinessException("Transição de status inválida: " + order.getStatus() + " -> " + newStatus);
+            throw new InvalidTransitionException("Transição de status inválida: " + order.getStatus() + " -> " + newStatus);
         }
         order.setStatus(newStatus);
         return orderRepository.save(order);

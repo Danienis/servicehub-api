@@ -10,6 +10,8 @@ import com.servicehub.model.ServiceOrder;
 import com.servicehub.repository.ReviewRepository;
 import com.servicehub.repository.ServiceOfferingRepository;
 import com.servicehub.security.AuthUser;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,6 +67,15 @@ public class ReviewService {
         orderService.findById(orderId, actor); // 404 se não existe, 403 se não participa
         return reviewRepository.findByServiceOrderId(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ordem " + orderId + " ainda não foi avaliada"));
+    }
+
+    /** Avaliações públicas de um serviço (404 se o serviço não existe). */
+    @Transactional(readOnly = true)
+    public Page<Review> reviewsOfService(Long serviceId, Pageable pageable) {
+        if (!serviceRepository.existsById(serviceId)) {
+            throw new ResourceNotFoundException("Serviço não encontrado com o ID: " + serviceId);
+        }
+        return reviewRepository.findByServiceOrderServiceId(serviceId, pageable);
     }
 
     @Transactional(readOnly = true)

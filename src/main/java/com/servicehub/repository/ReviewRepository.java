@@ -1,6 +1,8 @@
 package com.servicehub.repository;
 
 import com.servicehub.model.Review;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -14,6 +16,10 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     Optional<Review> findByServiceOrderId(Long orderId);
 
     boolean existsByServiceOrderId(Long orderId);
+
+    /** Avaliações públicas de um serviço (paginadas). */
+    @EntityGraph(attributePaths = {"serviceOrder", "reviewer"})
+    Page<Review> findByServiceOrderServiceId(Long serviceId, Pageable pageable);
 
     long countByServiceOrderServiceId(Long serviceId);
 

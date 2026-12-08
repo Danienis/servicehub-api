@@ -31,9 +31,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 
-/** Ordens de serviço (contratações) e suas avaliações. */
+/** Ordens de serviço (contratações) e suas avaliações. Rota principal /api/v1/service-requests (alias /api/v1/orders). */
 @RestController
-@RequestMapping("/api/v1/orders")
+@RequestMapping({"/api/v1/service-requests", "/api/v1/orders"})
 @Tag(name = "Ordens de serviço", description = "Contratação de serviços, ciclo de vida (status) e avaliações")
 public class ServiceOrderController {
 
@@ -65,7 +65,7 @@ public class ServiceOrderController {
     public ResponseEntity<OrderResponse> create(@Valid @RequestBody OrderRequest request,
                                                 @Parameter(hidden = true) @AuthenticationPrincipal AuthUser actor) {
         ServiceOrder created = orderService.create(request, actor);
-        return ResponseEntity.created(URI.create("/api/v1/orders/" + created.getId()))
+        return ResponseEntity.created(URI.create("/api/v1/service-requests/" + created.getId()))
                 .body(OrderResponse.fromEntity(created));
     }
 
@@ -117,7 +117,7 @@ public class ServiceOrderController {
         return ResponseEntity.ok(OrderResponse.fromEntity(orderService.updateStatus(id, request.getStatus(), actor)));
     }
 
-    @PostMapping("/{id}/review")
+    @PostMapping({"/{id}/reviews", "/{id}/review"})
     @PreAuthorize("hasRole('CLIENT')")
     @Operation(summary = "Avaliar ordem concluída",
             description = "O cliente da ordem avalia (nota 1 a 5) uma ordem COMPLETED. Uma avaliação por ordem.")
@@ -138,11 +138,11 @@ public class ServiceOrderController {
             @Valid @RequestBody ReviewRequest request,
             @Parameter(hidden = true) @AuthenticationPrincipal AuthUser actor) {
         Review created = reviewService.create(id, request, actor);
-        return ResponseEntity.created(URI.create("/api/v1/orders/" + id + "/review"))
+        return ResponseEntity.created(URI.create("/api/v1/service-requests/" + id + "/reviews"))
                 .body(ReviewResponse.fromEntity(created));
     }
 
-    @GetMapping("/{id}/review")
+    @GetMapping({"/{id}/reviews", "/{id}/review"})
     @Operation(summary = "Ver avaliação da ordem",
             description = "Permitido a quem participa da ordem (cliente, prestador) ou ADMIN.")
     @ApiResponses({

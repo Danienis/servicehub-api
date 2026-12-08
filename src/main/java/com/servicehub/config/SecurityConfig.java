@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -26,7 +27,8 @@ import java.util.List;
 
 /**
  * Segurança da API: JWT stateless, rotas públicas x autenticadas, @PreAuthorize por papel e CORS restrito.
- * - Públicas: /api/auth/**, Swagger/OpenAPI e /actuator/health.
+ * - Públicas: /api/v1/auth/** (e /api/auth/**), GET /api/v1/info, GET /api/v1/services/{id}/reviews,
+ *   Swagger/OpenAPI e /actuator/health.
  * - /h2-console e /graphiql só são liberados quando habilitados por propriedade (perfil de demonstração).
  * - Todo o resto exige autenticação; o refinamento por papel fica em @PreAuthorize.
  */
@@ -41,7 +43,7 @@ public class SecurityConfig {
     @Value("${spring.graphql.graphiql.enabled:false}")
     private boolean graphiqlEnabled;
 
-    @Value("${servicehub.cors.allowed-origins:http://localhost:3000}")
+    @Value("${servicehub.cors.allowed-origins:http://localhost:3000,http://localhost:5173}")
     private String[] allowedOrigins;
 
     @Bean
@@ -58,7 +60,9 @@ public class SecurityConfig {
                         .authenticationEntryPoint(handlers)
                         .accessDeniedHandler(handlers))
                 .authorizeHttpRequests(auth -> {
-                    auth.requestMatchers("/api/auth/**").permitAll();
+                    auth.requestMatchers("/api/auth/**", "/api/v1/auth/**").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/info").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/services/*/reviews").permitAll();
                     auth.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll();
                     auth.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();
                     if (h2ConsoleEnabled) {
@@ -97,7 +101,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of(allowedOrigins));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE, "X-Requested-With"));
+        config.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE, HttpHeaders.ACCEPT, "X-Requested-With"));
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
 

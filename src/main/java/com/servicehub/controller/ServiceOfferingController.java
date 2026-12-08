@@ -2,6 +2,7 @@ package com.servicehub.controller;
 
 import com.servicehub.dto.PageResponse;
 import com.servicehub.dto.RatingSummaryResponse;
+import com.servicehub.dto.ReviewResponse;
 import com.servicehub.dto.ServiceRequest;
 import com.servicehub.dto.ServiceResponse;
 import com.servicehub.exception.ErrorResponse;
@@ -16,6 +17,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
@@ -129,6 +131,22 @@ public class ServiceOfferingController {
             @Parameter(description = "ID único do serviço", example = "1", required = true)
             @PathVariable Long id) {
         return ResponseEntity.ok(reviewService.ratingOfService(id));
+    }
+
+    @GetMapping("/{id}/reviews")
+    @SecurityRequirements // rota pública
+    @Operation(summary = "Avaliações públicas do serviço (paginado)",
+            description = "Lista as avaliações das ordens concluídas do serviço. Não exige token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de avaliações"),
+            @ApiResponse(responseCode = "404", description = "Serviço não encontrado",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public ResponseEntity<PageResponse<ReviewResponse>> reviews(
+            @Parameter(description = "ID único do serviço", example = "1", required = true)
+            @PathVariable Long id,
+            @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(PageResponse.of(reviewService.reviewsOfService(id, pageable), ReviewResponse::fromEntity));
     }
 
     @PutMapping("/{id}")

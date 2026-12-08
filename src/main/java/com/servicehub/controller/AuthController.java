@@ -25,9 +25,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 
-/** Endpoints públicos de cadastro, login e renovação de token (/api/auth/**). */
+/** Endpoints públicos de cadastro, login e renovação de token (/api/v1/auth/**; /api/auth/** mantido por compatibilidade). */
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping({"/api/v1/auth", "/api/auth"})
 @Tag(name = "Autenticação", description = "Cadastro, login e renovação de tokens JWT (rotas públicas)")
 @SecurityRequirements // remove o cadeado do Swagger: estas rotas não exigem token
 public class AuthController {
